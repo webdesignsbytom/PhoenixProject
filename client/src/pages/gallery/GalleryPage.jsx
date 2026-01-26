@@ -41,7 +41,7 @@ function GalleryPage() {
                   Gallery
                 </h1>
                 <p className='text-sm md:text-lg tracking-wide'>
-                  Custom Designs | Bold Statements
+                  Multifaceted Geometric Magnificence
                 </p>
               </div>
             </div>
