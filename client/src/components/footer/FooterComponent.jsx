@@ -37,9 +37,7 @@ function FooterComponent() {
               <span className='sr-only ' aria-hidden='false'>
                 {CompanyName}
               </span>
-              <span >
-                {CompanyName}
-              </span>
+              <span>{CompanyName}</span>
             </div>
           </div>
           <SocialMediaCTA />
@@ -86,13 +84,17 @@ function FooterComponent() {
           <section className='grid gap-1 h-fit text-sm'>
             {/* Email */}
             <div>
-              <a href={`mailto:${CompanyEmailAddress}`}>
-                <p>
-                  <span className='font-semibold'>Email: </span>
-                  {CompanyEmailAddress}
-                </p>
+              <a
+                href={`mailto:${CompanyEmailAddress}`}
+                aria-label={`Email ${CompanyEmailAddress}`}
+                title={`Send an email to ${CompanyEmailAddress}`}
+                itemProp='email'
+              >
+                <span className='font-semibold'>Email: </span>
+                {CompanyEmailAddress}
               </a>
             </div>
+
             {/* Short address */}
             <div>
               <p>

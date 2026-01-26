@@ -5,7 +5,10 @@ import { CompanyEmailAddress } from '../../utils/Constants';
 
 function ContactPageMainContainer() {
   return (
-    <main role='main' className='grid lg:grid-cols-2 w-full h-full pt-12 pb-12 lg:pb-0'>
+    <main
+      role='main'
+      className='grid lg:grid-cols-2 w-full h-full pt-12 pb-12 lg:pb-0'
+    >
       {/* Page Header */}
       <header className='grid relative w-full items-center justify-center text-center px-4 pt-12'>
         <div className='grid gap-y-8 py-16 md:py-20 lg:py-28'>
@@ -27,10 +30,17 @@ function ContactPageMainContainer() {
               Vision | Craft | Expression
             </p>
             <p className='text-sm md:text-base text-gray-700 mt-4'>
-              You can also email me directly at{' '} <br />
-              <a href={CompanyEmailAddress} className='underline'>
+              You can also email me directly at <br />
+              <a
+                href={`mailto:${CompanyEmailAddress}`}
+                className='underline'
+                aria-label={`Email ${CompanyEmailAddress}`}
+                title={`Send an email to ${CompanyEmailAddress}`}
+                itemProp='email'
+              >
                 {CompanyEmailAddress}
-              </a>{' '} <br />
+              </a>
+              <br />
               or use the contact form.
             </p>
           </div>
