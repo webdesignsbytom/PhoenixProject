@@ -1,7 +1,7 @@
 import React from 'react';
 import { useInView } from 'react-intersection-observer';
-// Images
-import ArtistImage2 from '../../assets/images/people/phoenix-headdress-at-pride.webp';
+// Components
+import ResponsiveImage from '@/components/common/ResponsiveImage';
 
 function SectionTwo() {
   const { ref, inView } = useInView({
@@ -21,7 +21,7 @@ function SectionTwo() {
           >
             <div className='grid gap-y-4'>
               <h2 className='text-2xl lg:text-3xl font-semibold'>
-                In the Studio: 
+                In the Studio:
               </h2>
               <p className='text-base md:text-lg font-thin'>
                 Every creation is the result of hours of
@@ -37,10 +37,15 @@ function SectionTwo() {
         {/* Image */}
         <section className='grid h-fit relative -ml-4 lg:ml-0'>
           <figure className='z-10'>
-            <img
-              src={ArtistImage2}
+            <ResponsiveImage
+              folder='people'
+              name='phoenix-headdress-at-pride'
               alt='The artist working joyfully in the studio on a headdress'
-              className='w-full h-full object-contain object-center lg:max-w-[20vw]'
+              width={792}
+              height={1266}
+              sizes='(min-width: 1024px) 20vw, 100vw'
+              className='w-full lg:max-w-[20vw]'
+              imgClassName='h-full! object-contain object-center'
             />
             <figcaption className='sr-only'>
               The artist smiling while working on a custom feather headdress.

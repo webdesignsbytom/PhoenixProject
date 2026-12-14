@@ -1,47 +1,55 @@
 {
   "name": "phoenix-project",
-  "version": "1.0.0",
   "private": true,
-  "dependencies": {
-    "autoprefixer": "^10.4.20",
-    "axios": "^1.7.4",
-    "jwt-decode": "^4.0.0",
-    "postcss": "^8.4.45",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-ga4": "^2.1.0",
-    "react-helmet": "^6.1.0",
-    "react-icons": "^5.3.0",
-    "react-intersection-observer": "^9.16.0",
-    "react-router-dom": "^6.26.1",
-    "react-scripts": "5.0.1"
-  },
+  "version": "1.2.0",
+  "type": "module",
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "dev": "react-router dev",
+    "prebuild": "node scripts/check-meta.mjs",
+    "build": "react-router build",
+    "postbuild": "node scripts/finish-build.mjs && node scripts/inline-critical.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-robots.mjs && node scripts/screenshot-pages.mjs && node scripts/check-seo.mjs",
+    "lint": "eslint .",
+    "preview": "node scripts/serve-build.mjs",
+    "knip": "knip",
+    "test:e2e": "playwright test",
+    "lighthouse": "node scripts/generate-lighthouse-urls.mjs && lhci autorun",
+    "check:meta": "node scripts/check-meta.mjs",
+    "check:seo": "node scripts/check-seo.mjs",
+    "check:live": "node scripts/check-seo.mjs --live",
+    "indexnow": "node scripts/indexnow.mjs",
+    "indexnow:all": "node scripts/indexnow.mjs --all",
+    "indexnow:key": "node scripts/indexnow-key.mjs",
+    "after-upload": "node scripts/check-seo.mjs --live && node scripts/indexnow.mjs"
   },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "dependencies": {
+    "@react-router/node": "^8.5.2",
+    "axios": "^1.21.1",
+    "prop-types": "^15.8.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-icons": "^5.7.0",
+    "react-intersection-observer": "^10.1.0",
+    "react-router": "^8.5.2"
   },
   "devDependencies": {
-    "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
-    "tailwindcss": "^3.4.10"
+    "@eslint/js": "^9.36.0",
+    "@lhci/cli": "^0.17.0",
+    "@playwright/test": "^1.65.1",
+    "@react-router/dev": "^8.5.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.7.0",
+    "beasties": "^0.5.7",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.26",
+    "globals": "^16.5.0",
+    "isbot": "^5.2.5",
+    "knip": "^6.24.0",
+    "postcss": "^8.5.33",
+    "rollup-plugin-visualizer": "^6.0.11",
+    "tailwindcss": "^4.1.16",
+    "vite": "^7.3.8"
   }
 }

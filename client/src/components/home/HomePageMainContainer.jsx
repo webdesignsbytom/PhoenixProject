@@ -1,12 +1,18 @@
 import React from 'react';
 // Components
 import AboutTheArtist from './AboutTheArtist';
+import ResponsiveImage from '@/components/common/ResponsiveImage';
 // Data
-import { headdressImagesArray } from '../../utils/data/DisplayData';
+import { headdressImagesArray } from '@/utils/data/displayData';
 
 function HomePageMainContainer() {
   return (
-    <main role='main' id='main-home' className='grid w-full h-full gap-y-16'>
+    <main
+      id='main-content'
+      tabIndex={-1}
+      role='main'
+      className='grid w-full h-full gap-y-16'
+    >
       {/* Headdress Image Gallery */}
       <section
         aria-labelledby='headdress-gallery-title'
@@ -20,32 +26,28 @@ function HomePageMainContainer() {
             Featured Headdress Collection
           </h2>
           <ul className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6'>
-            {headdressImagesArray.map(({ name, src }) => {
-              // turn filename into a human-readable caption
-              const caption = name
-                .replace(/IMG-\d{8}-WA/, 'View ')
-                .replace(/-/g, ' ')
-                .replace('.jpg', '');
-
-              return (
-                <li
-                  key={name}
-                  className='aspect-[3/4] w-full overflow-hidden'
-                >
-                  <figure className='relative w-full h-full group'>
-                    <img
-                      src={src}
-                      alt={caption}
-                      loading='lazy'
-                      className='absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-in-out group-hover:scale-110 group-focus:scale-110'
-                    />
-                    <figcaption className='absolute bottom-0 w-full bg-black bg-opacity-50 text-white text-sm py-1 text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300'>
-                      {caption}
-                    </figcaption>
-                  </figure>
-                </li>
-              );
-            })}
+            {headdressImagesArray.map(({ name, folder, image }, index) => (
+              <li
+                key={image}
+                className='aspect-[3/4] w-full overflow-hidden'
+              >
+                <figure className='relative w-full h-full group'>
+                  <ResponsiveImage
+                    folder={folder}
+                    name={image}
+                    alt={name}
+                    // The first headdress is the page's largest paint on a phone
+                    priority={index === 0}
+                    sizes='(min-width: 1024px) 21vw, (min-width: 768px) 27vw, (min-width: 640px) 42vw, 90vw'
+                    className='absolute inset-0 w-full h-full [&>picture]:block [&>picture]:h-full'
+                    imgClassName='h-full! object-cover transition-transform duration-500 ease-in-out group-hover:scale-110 group-focus:scale-110'
+                  />
+                  <figcaption className='absolute bottom-0 w-full bg-black/50 text-white text-sm py-1 text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300'>
+                    {name}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
           </ul>
         </div>
       </section>

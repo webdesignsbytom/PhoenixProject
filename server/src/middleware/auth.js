@@ -1,148 +1,75 @@
-import jwt from 'jsonwebtoken'
-import { JWT_SECRET } from '../utils/config.js'
-// Components
-import { findUserByEmail, findUserById } from '../domain/users.js';
-// Emitters
-import { myEmitterErrors } from '../event/errorEvents.js';
+import { fromNodeHeaders } from 'better-auth/node';
+import { auth } from '../auth.js';
+// Domain
+import { findUserByIdForAuth } from '../domain/users.js';
+// Events
+import { logEvent } from '../utils/events/logEvent.js';
 // Errors
-import { NoPermissionEvent, NoValidationEvent } from '../event/utils/errorUtils.js';
-// Responses 
-import { sendDataResponse, sendMessageResponse } from '../utils/responses.js';
+import {
+  NoPermissionEvent,
+  NoValidationEvent,
+  createGenericErrorEvent,
+} from '../event/errorUtils.js';
+// Responses
+import {
+  DOMAINS,
+  EVENT_MESSAGES,
+  sendMessageResponse,
+} from '../utils/responses/responses.js';
+// Constants
+import { ROLES } from '../utils/constants/userConstants.js';
 
-export async function validateAdminRole(req, res, next) {
-  const { role } = req.user
+// The live database holds roles as the old seed wrote them ('admin')
+const normalizeRole = (role) => String(role || '').trim().toUpperCase();
 
-  if (!req.user) {
-    const error = new NoValidationEvent(
-      'Unable to verify user',
-      'perform-admin-action'
-    )
-    myEmitterErrors.emit('error', error)
-    return sendMessageResponse(res, error.code, error.message)
-  }
+const reject = (res, errorEvent) => {
+  logEvent(createGenericErrorEvent(errorEvent));
+  return sendMessageResponse(res, errorEvent.code, errorEvent.message);
+};
 
-  if (role !== 'ADMIN' && role !== 'DEVELOPER') {
-    const noPermission = new NoPermissionEvent(req.user, 'perform-admin-action')
-    myEmitterErrors.emit('error', noPermission)
-    return sendDataResponse(res, noPermission.code, {
-      authorization: noPermission.message
-    })
-  }
-
-  next()
-}
-
-export async function validateDeveloperRole(req, res, next) {
-  if (!req.user) {
-    const error = new NoValidationEvent(
-      'Unable to verify user',
-      'perform-developer-action'
-    )
-    myEmitterErrors.emit('error', error)
-    return sendMessageResponse(res, error.code, error.message)
-  }
-
-  if (req.user.role !== 'DEVELOPER') {
-    const noPermission = new NoPermissionEvent(req.user, 'perform-developer-action')
-    myEmitterErrors.emit('error', noPermission)
-    return sendDataResponse(res, noPermission.code, {
-      authorization: noPermission.message
-    })
-  }
-  next()
-}
-
+// Auth (session cookie → BetterAuth → DB user)
 export const validateAuthentication = async (req, res, next) => {
-  const header = req.header('authorization');
-
-  if (!header) {
-    const error = new NoValidationEvent('Missing Authorization header')
-    myEmitterErrors.emit('error', error)
-    return sendMessageResponse(res, error.code, {
-      authorization: error.message
-    })
-  }
-
-  const [type, token] = header.split(' ')
-
-  const isTypeValid = validateTokenType(type)
-  if (!isTypeValid) {
-    const error = new NoValidationEvent(
-      `Invalid token type, expected Bearer but got ${type}`
-    )
-    myEmitterErrors.emit('error', error)
-    return sendMessageResponse(res, error.code, {
-      authorization: error.message
-    })
-  }
-
-  const isTokenValid = validateToken(token)
-  if (!isTokenValid) {
-    const error = new NoValidationEvent('Missing access token')
-    myEmitterErrors.emit('error', error)
-    return sendMessageResponse(res, error.code, {
-      authorization: error.message
-    })
-  }
-  if (isTokenValid.name === 'TokenExpiredError') {
-    const error = new NoValidationEvent('Token has expired')
-    myEmitterErrors.emit('error', error)
-    return sendMessageResponse(res, error.code, {
-      authorization: error.message
-    })
-  }
-  if (isTokenValid.name) {
-    const error = new NoValidationEvent('Invalid access token')
-    myEmitterErrors.emit('error', error)
-    return sendMessageResponse(res, error.code, {
-      authorization: error.message
-    })
-  }
-
   try {
-    //
-    const decodedToken = jwt.verify(token, JWT_SECRET);
-
-    const foundUser = await findUserById(decodedToken.id);
-    delete foundUser.password
-
-    req.user = foundUser;
-    next();
-
-  } catch (error) {
-    //
-    return res.status(500).json({
-      error: error.message,
-      message: `Internal server error`,
-      code: `500`,
+    // 1) Validate cookie session
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
     });
+
+    const sessionUserId = session?.user?.id;
+
+    if (!sessionUserId) {
+      return reject(res, new NoValidationEvent(DOMAINS.auth, EVENT_MESSAGES.noValidSession));
+    }
+
+    // 2) Fetch REAL user from DB (this is where role lives)
+    const foundUser = await findUserByIdForAuth(sessionUserId);
+
+    if (!foundUser) {
+      return reject(res, new NoValidationEvent(DOMAINS.auth, EVENT_MESSAGES.sessionUserNotFound));
+    }
+
+    // Attach session + real user
+    req.session = session;
+    req.user = foundUser;
+
+    return next();
+  } catch {
+    // Generic message only (don't leak err.message)
+    return reject(res, new NoValidationEvent(DOMAINS.auth));
   }
 };
 
-// Called by the auth function to check tokens
-function validateToken(token) {
-    if (!token) {
-      return false
-    }
-  
-    return jwt.verify(token, JWT_SECRET, (error) => {
-      if (error) {
-        return error
-      }
-  
-      return !error
-    })
+// Admin role (ADMIN or DEVELOPER, as the old server allowed)
+export async function validateAdminRole(req, res, next) {
+  if (!req.user) {
+    return reject(res, new NoValidationEvent(DOMAINS.auth, EVENT_MESSAGES.adminActionNoSession));
   }
-  
-  function validateTokenType(type) {
-    if (!type) {
-      return false
-    }
-  
-    if (type.toUpperCase() !== 'BEARER') {
-      return false
-    }
-  
-    return true
+
+  const role = normalizeRole(req.user.role);
+
+  if (role !== ROLES.ADMIN && role !== ROLES.DEVELOPER) {
+    return reject(res, new NoPermissionEvent(req.user, DOMAINS.auth, EVENT_MESSAGES.adminRoleRequired));
   }
-  
+
+  return next();
+}

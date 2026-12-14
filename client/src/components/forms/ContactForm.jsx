@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 // Api
-import client from '../../api/client';
+import client from '@/api/client';
 // Data
-import { emptyContactFormData } from '../../utils/data/FormData';
+import { emptyContactFormData } from '@/utils/data/formData';
 // Utils
-import LoadingSpinner from '../utils/LoadingSpinner';
+import LoadingSpinner from '@/components/utils/LoadingSpinner';
 // Constants
-import { SUBMIT_CONTACT_FORM_API } from '../../utils/ApiRoutes';
+import { SUBMIT_CONTACT_FORM_API } from '@/utils/constants/apiRoutes';
 
 function ContactForm() {
   const submitStates = ['waiting', 'inprogress', 'failed', 'success'];
@@ -14,6 +14,14 @@ function ContactForm() {
   const [formData, setFormData] = useState(emptyContactFormData);
   const [submitState, setSubmitState] = useState(submitStates[0]); // Default to "waiting"
   const [errors, setErrors] = useState({});
+
+  // Spam trap (the server's spamReason): a hidden field only bots fill in, and
+  // how long the form has been open, timed from when it appears in the browser
+  const spamTrapRef = useRef(null);
+  const openedAtRef = useRef(null);
+  useEffect(() => {
+    openedAtRef.current = Date.now();
+  }, []);
 
   const handleChange = (e) => {
     setSubmitState(submitStates[0]); // "inprogress"
@@ -43,23 +51,44 @@ function ContactForm() {
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
     } else {
+      const payload = {
+        ...formData,
+        hp_website: spamTrapRef.current?.value || '',
+        formTimeMs: openedAtRef.current ? Date.now() - openedAtRef.current : 0,
+      };
+
       client
-        .post(SUBMIT_CONTACT_FORM_API, formData, false)
-        .then((res) => {
+        .post(SUBMIT_CONTACT_FORM_API, payload, false)
+        .then(() => {
           setSubmitState(submitStates[3]); // "success"
           setFormData(emptyContactFormData);
           setErrors({});
+          openedAtRef.current = Date.now(); // a second message is timed afresh
         })
         .catch((err) => {
           console.error('Unable to submit contact request', err);
           setSubmitState(submitStates[2]); // "failed"
         });
-
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className='grid gap-y-4'>
+      {/* Spam trap: off-screen and hidden from screen readers and the keyboard,
+          so only bots fill it in. Leave it empty. */}
+      <div aria-hidden='true' className='absolute -left-[9999px] top-auto w-px h-px overflow-hidden'>
+        <label htmlFor='hp_website'>Leave this field empty</label>
+        <input
+          ref={spamTrapRef}
+          type='text'
+          id='hp_website'
+          name='hp_website'
+          tabIndex={-1}
+          autoComplete='off'
+          defaultValue=''
+        />
+      </div>
+
       {/* 1st row */}
       <section className='lg:grid lg:grid-cols-2 gap-2'>
         <div className=''>
@@ -76,7 +105,7 @@ function ContactForm() {
             value={formData.firstName}
             onChange={handleChange}
             autoComplete='on'
-            className={`shadow appearance-none border rounded w-full py-2 px-3 text-colour7 leading-tight focus:outline-none focus:shadow-outline ${
+            className={`shadow-sm appearance-none border rounded-sm w-full py-2 px-3 text-colour7 leading-tight focus:outline-hidden focus:shadow-outline ${
               errors.firstName ? 'border-error-red' : ''
             }`}
             required
@@ -104,7 +133,7 @@ function ContactForm() {
             value={formData.lastName}
             onChange={handleChange}
             autoComplete='on'
-            className={`shadow appearance-none border rounded w-full py-2 px-3 text-colour7 leading-tight focus:outline-none focus:shadow-outline ${
+            className={`shadow-sm appearance-none border rounded-sm w-full py-2 px-3 text-colour7 leading-tight focus:outline-hidden focus:shadow-outline ${
               errors.lastName ? 'border-error-red' : ''
             }`}
             required
@@ -131,7 +160,7 @@ function ContactForm() {
           value={formData.email}
           onChange={handleChange}
           autoComplete='on'
-          className={`shadow appearance-none border rounded w-full py-2 px-3 text-colour7 leading-tight focus:outline-none focus:shadow-outline ${
+          className={`shadow-sm appearance-none border rounded-sm w-full py-2 px-3 text-colour7 leading-tight focus:outline-hidden focus:shadow-outline ${
             errors.email ? 'border-error-red' : ''
           }`}
           required
@@ -160,7 +189,7 @@ function ContactForm() {
             name='businessName'
             value={formData.businessName}
             onChange={handleChange}
-            className='shadow appearance-none border rounded w-full py-2 px-3 text-colour7 leading-tight focus:outline-none focus:shadow-outline'
+            className='shadow-sm appearance-none border rounded-sm w-full py-2 px-3 text-colour7 leading-tight focus:outline-hidden focus:shadow-outline'
           />
         </div>
       </section>
@@ -178,7 +207,7 @@ function ContactForm() {
             name='phoneNumber'
             value={formData.phoneNumber}
             onChange={handleChange}
-            className='shadow appearance-none border rounded w-full py-2 px-3 text-colour7 leading-tight focus:outline-none focus:shadow-outline'
+            className='shadow-sm appearance-none border rounded-sm w-full py-2 px-3 text-colour7 leading-tight focus:outline-hidden focus:shadow-outline'
           />
         </div>
         <div className=''>
@@ -194,7 +223,7 @@ function ContactForm() {
             name='location'
             value={formData.location}
             onChange={handleChange}
-            className='shadow appearance-none border rounded w-full py-2 px-3 text-colour7 leading-tight focus:outline-none focus:shadow-outline'
+            className='shadow-sm appearance-none border rounded-sm w-full py-2 px-3 text-colour7 leading-tight focus:outline-hidden focus:shadow-outline'
           />
         </div>
       </section>
@@ -211,7 +240,7 @@ function ContactForm() {
           value={formData.message}
           rows={6}
           onChange={handleChange}
-          className={`shadow appearance-none border rounded w-full py-2 px-3 text-colour7 leading-tight focus:outline-none focus:shadow-outline ${
+          className={`shadow-sm appearance-none border rounded-sm w-full py-2 px-3 text-colour7 leading-tight focus:outline-hidden focus:shadow-outline ${
             errors.message ? 'border-error-red' : ''
           }`}
           required
@@ -228,7 +257,8 @@ function ContactForm() {
       <div className='grid items-center'>
         <button
           type='submit'
-          className='w-full bg-colour5 hover:bg-colour6 active:bg-colour6 text-colour1 py-2 rounded transition'
+          // Black on the coral (6.8:1), white on the dark red hover (white on coral is only 3.1:1)
+          className='w-full bg-colour5 hover:bg-colour6 active:bg-colour6 text-colour2 hover:text-colour1 active:text-colour1 py-2 rounded-sm transition'
           aria-label='Submit your form'
           disabled={submitState === submitStates[1]} // "inprogress"
         >

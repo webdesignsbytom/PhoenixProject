@@ -1,15 +1,8 @@
-# https://www.robotstxt.org/robotstxt.html
-
+# Dev fallback only; the build writes dist/robots.txt (scripts/generate-robots.mjs)
 User-agent: *
 Allow: /
 
-# Disallow web crawlers from accessing specific directories (if they exist)
-Disallow: /admin/
-Disallow: /user/
+Disallow: /admin
+Disallow: /login
 
-# Block specific bots
-User-agent: BadBot
-Disallow: /
-
-# Sitemap location
-Sitemap: https://www.client.com/sitemap.xml
+Sitemap: https://www.phoenixheaddress.com/sitemap.xml

@@ -1,80 +1,29 @@
-import dbClient from '../utils/dbClient.js';
+import { prisma } from '../prisma.js';
 
-export const findAllUsers = () =>
-  dbClient.user.findMany({
-    orderBy: {
-      createdAt: 'desc',
-    },
+// Sign-in, sessions and password hashing are all handled by better-auth
+// (src/auth.js) against its own Account/Session/Verification tables. This
+// file only reads the User row, which is where `role` lives.
+
+// Used by the auth middleware on every protected request: returns the full
+// row because the middleware needs `role` to authorize.
+export const findUserByIdForAuth = (userId) =>
+  prisma.user.findUnique({
+    where: { id: userId },
   });
 
-export const findUserByEmail = (email) =>
-  dbClient.user.findUnique({
-    where: { email },
-  });
-
-export const findUsersByRole = (role) =>
-  dbClient.user.findMany({
-    where: {
-      role,
-    },
-  });
-
-export const createNewUser = (email, password) =>
-  dbClient.user.create({
-    data: {
-      email,
-      password,
-    },
-  });
-
-// Find user email verification in db
-export const findEmailVerificationById = (userId) =>
-  dbClient.emailVerification.findUnique({ where: { userId } });
-
-// Update verifcation string
-export const updateEmailVerificationById = (userId, newHashedString) =>
-  dbClient.emailVerification.findUnique({
-    where: { userId },
-    data: {
-      uniqueString: newHashedString,
-    },
-  });
-
-export const findResetRequest = (userId) =>
-  dbClient.passwordReset.findUnique({
-    where: { userId },
-  });
-
+// Used by /user/get-logged-in-user: explicit select so nothing sensitive
+// can leak into the response by accident if the model gains fields later.
 export const findUserById = (userId) =>
-  dbClient.user.findUnique({
-    where: {
-      id: userId,
-    },
-  });
-
-export const resetUserPassword = (userId, password) =>
-  dbClient.user.update({
-    where: {
-      id: userId,
-    },
-    data: {
-      password,
-    },
-  });
-
-export const deleteUserById = (userId) =>
-  dbClient.user.delete({
-    where: {
-      id: userId,
-    },
-  });
-
-export const updateUserById = (userId, email) =>
-  dbClient.user.update({
-    where: {
-      id: userId,
-    },
-    data: {
-      email,
+  prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      emailVerified: true,
+      image: true,
+      createdAt: true,
+      updatedAt: true,
     },
   });

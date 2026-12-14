@@ -1,209 +1,243 @@
+// Events
+import { logEvent } from '../utils/events/logEvent.js';
 import {
-  createNewContactForm,
-  deleteAllContactForms,
-  deleteContactForm,
+  createContactCreateRequestedEvent,
+  createContactCreateSuccessEvent,
+  createContactGetAllRequestedEvent,
+  createContactGetAllSuccessEvent,
+  createContactDeleteRequestedEvent,
+  createContactDeleteSuccessEvent,
+  createContactDeleteAllRequestedEvent,
+  createContactDeleteAllSuccessEvent,
+} from '../event/contactUtils.js';
+// Domain
+import {
+  createContactFormInDB,
   findAllContactForms,
-  findContactFormById,
+  deleteContactFormById,
+  deleteAllContactFormsFromDB,
 } from '../domain/contact.js';
-import { myEmitterErrors } from '../event/errorEvents.js';
+// Responses
+import {
+  DOMAINS,
+  EVENT_MESSAGES,
+  sendDataResponse,
+  sendMessageResponse,
+} from '../utils/responses/responses.js';
+// Errors
 import {
   BadRequestEvent,
   NotFoundEvent,
   ServerErrorEvent,
-} from '../event/utils/errorUtils.js';
-import { sendContactEmail } from '../utils/email/emailHandler.js';
+  createGenericErrorEvent,
+} from '../event/errorUtils.js';
+// Email
+import { sendContactEmail } from '../services/email/emailHandler.js';
+import { runAfterResponse } from '../utils/background.js';
+// Site
+import { BusinessName, BusinessUrl } from '../utils/constants/siteConstants.js';
+// Rules
 import {
-  EVENT_MESSAGES,
-  sendDataResponse,
-  sendMessageResponse,
-} from '../utils/responses.js';
-
-export const getAllContactFormsHandler = async (req, res) => {
-  try {
-    const foundContactForms = await findAllContactForms();
-    console.log('found foundContactForms:', foundContactForms);
-
-    if (!foundContactForms) {
-      const notFound = new NotFoundEvent(
-        req.user,
-        EVENT_MESSAGES.notFound,
-        EVENT_MESSAGES.contactFormsNotFound
-      );
-      myEmitterErrors.emit('error', notFound);
-      return sendMessageResponse(res, notFound.code, notFound.message);
-    }
-
-    return sendDataResponse(res, 200, { contactForms: foundContactForms });
-  } catch (err) {
-    //
-    const serverError = new ServerErrorEvent(
-      req.user,
-      `Get all contact forms failed`
-    );
-    myEmitterErrors.emit('error', serverError);
-    sendMessageResponse(res, serverError.code, serverError.message);
-    throw err;
-  }
-};
+  cleanContactForm,
+  validateContactForm,
+  validationMessage,
+  buildContactEmailContext,
+  spamReason,
+} from '../utils/contactForm.js';
 
 export const createNewContactFormHandler = async (req, res) => {
-  const {
-    firstName,
-    lastName,
-    email,
-    message,
-    phoneNumber,
-    location,
-    businessName,
-    projectType,
-  } = req.body;
-
-  console.log('firstName', firstName, 'lastName', lastName);
-  console.log('email', email, 'phoneNumber', phoneNumber);
-  console.log('message', message);
-  console.log('location', location, 'businessName', businessName);
-
-  if (!email || !phoneNumber) {
-    return sendDataResponse(res, 400, {
-      message: 'Missing email or phone number.',
-    });
-  }
-
   try {
-    const createdContactForm = await createNewContactForm(
-      firstName,
-      lastName,
-      email,
-      message,
-      phoneNumber,
-      location,
-      businessName,
-      projectType
-    );
-    console.log('found createdContactForm:', createdContactForm);
+    // Spam trap: a bot is told its message went through, but nothing is saved or emailed
+    const spam = spamReason(req.body);
+    if (spam) {
+      console.warn(`[CONTACT] spam blocked: ${spam}`);
+      return sendDataResponse(res, 201, { contactForm: null });
+    }
 
-    if (!createdContactForm) {
+    const values = cleanContactForm(req.body);
+    const validation = validateContactForm(values);
+
+    // First name, last name, email and message are required; the rest is optional
+    if (!validation.isValid) {
       const badRequest = new BadRequestEvent(
         req.user,
-        EVENT_MESSAGES.badRequest,
-        EVENT_MESSAGES.createContactFormFail
+        DOMAINS.contact,
+        validationMessage(validation)
       );
-      myEmitterErrors.emit('error', badRequest);
+      logEvent(createGenericErrorEvent(badRequest));
       return sendMessageResponse(res, badRequest.code, badRequest.message);
     }
 
-    const notificationSent = await sendContactEmail(
-      process.env.CONTACT_ADMIN_RECIEVER_EMAIL,
-      'New Contact Form Recieved',
-      'contactFormNotification',
-      {
-        title: 'New Contact Form Submission',
-        heading: 'You’ve received a new message from your website!',
-        firstName,
-        lastName,
-        email,
-        phoneNumber,
-        location,
-        businessName,
-        projectType,
-        message,
-      }
-    );
+    logEvent(createContactCreateRequestedEvent({ user: req.user, email: values.email }));
 
-    if (!notificationSent) {
-      const notCreated = new BadRequestEvent(
-        EVENT_MESSAGES.badRequest,
-        EVENT_MESSAGES.contactNotificationSendingFail
+    const created = await createContactFormInDB(values);
+
+    if (!created) {
+      const badRequest = new BadRequestEvent(
+        req.user,
+        DOMAINS.contact,
+        EVENT_MESSAGES.createContactFormFail
       );
-      myEmitterErrors.emit('error', notCreated);
-      return sendMessageResponse(res, notCreated.code, notCreated.message);
+      logEvent(createGenericErrorEvent(badRequest));
+      return sendMessageResponse(res, badRequest.code, badRequest.message);
     }
 
-    return sendDataResponse(res, 201, { contactForm: createdContactForm });
+    logEvent(createContactCreateSuccessEvent({
+      user: req.user,
+      id: created.id,
+      email: created.email,
+    }));
+
+    sendDataResponse(res, 201, { contactForm: created });
+
+    // Notify the owner after the response (same recipient, subject and template as the old server, from the CONTACT_ADMIN_EMAIL mailbox)
+    runAfterResponse(sendContactEmail(
+      process.env.CONTACT_ADMIN_RECIEVER_EMAIL,
+      'New Contact Form Recieved', // the old server's spelling
+      'contactFormNotification',
+      buildContactEmailContext(values, {
+        businessName: BusinessName,
+        businessUrl: BusinessUrl,
+        year: new Date().getFullYear(),
+      })
+    ).then((emailSent) => {
+      if (!emailSent) {
+        logEvent(createGenericErrorEvent(
+          new ServerErrorEvent(
+            req.user,
+            DOMAINS.contact,
+            EVENT_MESSAGES.contactNotificationEmailFailed
+          )
+        ));
+      }
+    }));
   } catch (err) {
     const serverError = new ServerErrorEvent(
       req.user,
-      `Create new contact form failed`
+      DOMAINS.contact,
+      `Create contact form failed ${err.message}`
     );
-    myEmitterErrors.emit('error', serverError);
+    logEvent(createGenericErrorEvent(serverError));
     sendMessageResponse(res, serverError.code, serverError.message);
-    throw err;
+  }
+};
+
+export const getAllContactFormsHandler = async (req, res) => {
+  try {
+    logEvent(createContactGetAllRequestedEvent({ user: req.user }));
+
+    const found = await findAllContactForms();
+
+    if (!found) {
+      const notFound = new NotFoundEvent(
+        req.user,
+        DOMAINS.contact,
+        EVENT_MESSAGES.contactFormsNotFound
+      );
+      logEvent(createGenericErrorEvent(notFound));
+      return sendMessageResponse(res, notFound.code, notFound.message);
+    }
+
+    logEvent(createContactGetAllSuccessEvent({
+      user: req.user,
+      count: found.length,
+    }));
+
+    return sendDataResponse(res, 200, { contactForms: found });
+  } catch (err) {
+    const serverError = new ServerErrorEvent(
+      req.user,
+      DOMAINS.contact,
+      `Get all contact forms failed ${err.message}`
+    );
+    logEvent(createGenericErrorEvent(serverError));
+    sendMessageResponse(res, serverError.code, serverError.message);
   }
 };
 
 export const deleteContactFormHandler = async (req, res) => {
-  const { formId } = req.params;
-
-  if (!formId) {
-    return sendDataResponse(res, 400, {
-      message: 'Missing form ID.',
-    });
-  }
+  const { contactFormId } = req.params;
 
   try {
-    const foundContactForm = await findContactFormById();
-    console.log('found foundContactForm:', foundContactForm);
-
-    if (!foundContactForm) {
-      const notFound = new NotFoundEvent(
-        req.user,
-        EVENT_MESSAGES.notFound,
-        EVENT_MESSAGES.contactFormsNotFound
-      );
-      myEmitterErrors.emit('error', notFound);
-      return sendMessageResponse(res, notFound.code, notFound.message);
-    }
-
-    const deletedForm = await deleteContactForm(formId);
-    if (!deletedForm) {
+    if (!contactFormId) {
       const badRequest = new BadRequestEvent(
         req.user,
-        EVENT_MESSAGES.badRequest,
-        EVENT_MESSAGES.deleteContactFormFail
+        DOMAINS.contact,
+        EVENT_MESSAGES.missingUserIdentifier
       );
-      myEmitterErrors.emit('error', badRequest);
+      logEvent(createGenericErrorEvent(badRequest));
       return sendMessageResponse(res, badRequest.code, badRequest.message);
     }
 
-    return sendDataResponse(res, 200, {
-      message: `Successfully deleted contact form`,
-    });
+    logEvent(createContactDeleteRequestedEvent({
+      user: req.user,
+      id: contactFormId,
+    }));
+
+    const deleted = await deleteContactFormById(contactFormId);
+
+    if (!deleted) {
+      const badRequest = new BadRequestEvent(
+        req.user,
+        DOMAINS.contact,
+        EVENT_MESSAGES.deleteContactFormFail
+      );
+      logEvent(createGenericErrorEvent(badRequest));
+      return sendMessageResponse(res, badRequest.code, badRequest.message);
+    }
+
+    logEvent(createContactDeleteSuccessEvent({
+      user: req.user,
+      id: contactFormId,
+    }));
+
+    return sendDataResponse(res, 200, { message: 'Success: Contact form deleted' });
   } catch (err) {
-    //
+    // Already gone
+    if (err?.code === 'P2025') {
+      const notFound = new NotFoundEvent(req.user, DOMAINS.contact, EVENT_MESSAGES.contactFormsNotFound);
+      logEvent(createGenericErrorEvent(notFound));
+      return sendMessageResponse(res, notFound.code, notFound.message);
+    }
     const serverError = new ServerErrorEvent(
       req.user,
-      `Delete contact form failed.`
+      DOMAINS.contact,
+      `Delete contact form failed ${err.message}`
     );
-    myEmitterErrors.emit('error', serverError);
+    logEvent(createGenericErrorEvent(serverError));
     sendMessageResponse(res, serverError.code, serverError.message);
-    throw err;
   }
 };
 
 export const deleteAllContactFormsHandler = async (req, res) => {
   try {
-    const deletedForm = await deleteAllContactForms();
-    if (!deletedForm) {
+    logEvent(createContactDeleteAllRequestedEvent({ user: req.user }));
+
+    const result = await deleteAllContactFormsFromDB();
+
+    if (!result) {
       const badRequest = new BadRequestEvent(
         req.user,
-        EVENT_MESSAGES.badRequest,
+        DOMAINS.contact,
         EVENT_MESSAGES.deleteContactFormFail
       );
-      myEmitterErrors.emit('error', badRequest);
+      logEvent(createGenericErrorEvent(badRequest));
       return sendMessageResponse(res, badRequest.code, badRequest.message);
     }
 
-    return sendDataResponse(res, 200, {
-      message: `Successfully deleted all contact forms`,
-    });
+    logEvent(createContactDeleteAllSuccessEvent({
+      user: req.user,
+      count: result.count ?? null,
+    }));
+
+    return sendDataResponse(res, 200, { message: 'Success: All contact forms deleted' });
   } catch (err) {
-    //
     const serverError = new ServerErrorEvent(
       req.user,
-      `Delete all contact forms failed.`
+      DOMAINS.contact,
+      `Delete all contact forms failed ${err.message}`
     );
-    myEmitterErrors.emit('error', serverError);
+    logEvent(createGenericErrorEvent(serverError));
     sendMessageResponse(res, serverError.code, serverError.message);
-    throw err;
   }
 };

@@ -1,78 +1,37 @@
-import bcrypt from 'bcrypt';
-import dbClient from '../src/utils/dbClient.js';
+// Env
+import 'dotenv/config';
+// Database
+import { prisma } from '../src/prisma.js';
+// Seed steps
+import { assertNotProduction, wipeDatabase } from './seed/utils.js';
+import { seedUsers } from './seed/users.js';
+import { readAdminLogin, refuseTerminalValues } from '../scripts/adminLogin.mjs';
 
-// Seed data
-const users = [{ email: 'admin@admin.com', role: 'ADMIN', id: 'admin' }];
-
-const events = [
-  {
-    type: 'ERROR',
-    topic: 'Test event',
-    code: 500,
-    content: '500 test content',
-  },
-  { type: 'USER', topic: 'Test event', code: 200, content: '200 test content' },
-  {
-    type: 'ADMIN',
-    topic: 'Test event',
-    code: 201,
-    content: '201 test content',
-  },
-  {
-    type: 'VISITOR',
-    topic: 'Test event',
-    code: 201,
-    content: '201 test content',
-  },
-  {
-    type: 'DEVELOPER',
-    topic: 'Test event',
-    code: 201,
-    content: '201 test content',
-  },
-];
-
+// Development databases only: this wipes every table. Never run it against
+// the live database (IS_PRODUCTION_DATABASE=true makes it refuse).
 async function seed() {
-  try {
-    // Validate environment variables
-    if (!process.env.SEED_PASSWORD || !process.env.SALT_ROUNDS) {
-      throw new Error(
-        'Environment variables SEED_PASSWORD and SALT_ROUNDS are required'
-      );
-    }
+  assertNotProduction();
 
-    // Hash the seed password
-    const saltRounds = Number(process.env.SALT_ROUNDS);
-    const password = await bcrypt.hash(process.env.SEED_PASSWORD, saltRounds);
+  // Checked before the wipe: the database and the login must be the ones in
+  // server/.env, not values left set in this terminal
+  refuseTerminalValues(['DATABASE_URL', 'IS_PRODUCTION_DATABASE']);
+  const login = readAdminLogin();
 
-    // Create users
-    for (const user of users) {
-      await dbClient.user.create({
-        data: {
-          id: user.id,
-          email: user.email,
-          password,
-          role: user.role || 'USER',
-        },
-      });
-    }
+  console.log('🌱 Seeding (via better-auth sign-up + direct prisma role update)');
 
-    // Create events
-    for (const event of events) {
-      await dbClient.event.create({
-        data: event,
-      });
-    }
+  await wipeDatabase();
+  console.log('🧹 Database wiped');
 
-    console.log('Seed completed.');
-  } catch (error) {
-    console.error('Seeding failed:', error.message);
-  } finally {
-    await dbClient.$disconnect();
-  }
+  await seedUsers(login);
+
+  console.log('🌱 Seeding complete');
 }
 
-seed().catch((error) => {
-  console.error('Unexpected error:', error);
-  process.exit(1);
-});
+seed()
+  .catch((err) => {
+    console.error('❌ Seeding failed:', err);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

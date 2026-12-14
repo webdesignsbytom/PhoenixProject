@@ -1,9 +1,11 @@
-// components/common/FloatingButtons.js
 import React, { useEffect, useState } from 'react';
+// Icons
 import { FaChevronUp } from 'react-icons/fa';
-import { MdOutlineEmail } from "react-icons/md";
-import { CompanyEmailAddress } from '../../utils/Constants';
+import { MdOutlineEmail } from 'react-icons/md';
+// Constants
+import { CompanyEmailAddress } from '@/utils/constants/constants';
 
+// Phones only (sm:hidden): "Email Me" on the left, back to top on the right
 function FloatingButtons() {
   const [visible, setVisible] = useState(false);
 
@@ -12,16 +14,12 @@ function FloatingButtons() {
       setVisible(window.scrollY > 300);
     };
 
-    window.addEventListener('scroll', toggleVisibility);
+    window.addEventListener('scroll', toggleVisibility, { passive: true });
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleEmailClick = () => {
-    window.location.href = `mailto:${CompanyEmailAddress}`; // replace with real email
   };
 
   return (
@@ -31,22 +29,25 @@ function FloatingButtons() {
       } transition-opacity duration-300`}
     >
       {/* Email button (left side) */}
-      <button
-        onClick={handleEmailClick}
+      <a
+        href={`mailto:${CompanyEmailAddress}`}
+        tabIndex={visible ? undefined : -1}
         className='pointer-events-auto flex items-center gap-2 bg-black text-white dark:bg-white dark:text-black px-4 py-2 rounded-full shadow-lg'
       >
-       <MdOutlineEmail />
+        <MdOutlineEmail aria-hidden='true' />
 
         <span className='text-sm font-medium'>Email Me</span>
-      </button>
+      </a>
 
       {/* Back to top button (right side) */}
       <button
+        type='button'
         onClick={scrollToTop}
+        tabIndex={visible ? undefined : -1}
         className='pointer-events-auto p-3 rounded-full bg-black text-white dark:bg-white dark:text-black shadow-lg'
         aria-label='Back to Top'
       >
-        <FaChevronUp />
+        <FaChevronUp aria-hidden='true' />
       </button>
     </div>
   );

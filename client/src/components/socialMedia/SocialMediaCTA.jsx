@@ -1,41 +1,24 @@
 import React from 'react';
 // Constants
-import {
-  INSTAGRAM_URL,
-  X_URL,
-} from '../../utils/Constants';
+import { INSTAGRAM_URL } from '@/utils/constants/links';
 // Icons
-import { FaInstagram } from "react-icons/fa";
+import { FaInstagram } from 'react-icons/fa';
 
-// Components
-import SocialMediaPin from './SocialMediaPin';
-
+// Only Instagram is a real profile; the old site showed just this one
 function SocialMediaCTA() {
-  const navigateToSocialMedia = (url) => {
-    window.open(url, '_blank');
-  };
-
-  const socialMediaPins = [
-    {
-      serviceName: 'Instagram',
-      icon: <FaInstagram />,
-      service: 'Instagram',
-      url: INSTAGRAM_URL,
-    },
-  ];
-
   return (
     <section className='grid w-fit mx-auto'>
       <div className='grid grid-flow-col gap-2'>
-        {socialMediaPins.map((pin) => (
-          <SocialMediaPin
-            key={pin.serviceName}
-            serviceName={pin.serviceName}
-            icon={pin.icon}
-            func={() => navigateToSocialMedia(pin.url)}
-            background={pin.background}
-          />
-        ))}
+        <a
+          href={INSTAGRAM_URL}
+          target='_blank'
+          rel='noopener noreferrer'
+          aria-label='Instagram'
+          title='Instagram'
+          className='grid items-center justify-center text-3xl'
+        >
+          <FaInstagram aria-hidden='true' />
+        </a>
       </div>
     </section>
   );

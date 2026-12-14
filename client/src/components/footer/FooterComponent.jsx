@@ -1,18 +1,13 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 // Constants
-import {
-  CompanyTagLine,
-  CompanyName,
-  CompanyEmailAddress,
-} from '../../utils/Constants';
-// Components
-import FooterSocialCTA from './FooterSocialCTA';
+import { CompanyName, CompanyEmailAddress } from '@/utils/constants/constants';
 // Data
-import { FooterLinksArray } from '../../utils/data/FooterData';
+import { FOOTER_LINKS } from '@/utils/data/navData';
 // Images
-import PhoenixLogo from '../../assets/images/logos/phoenix-headdress-logo.svg';
-import SocialMediaCTA from '../socialMedia/SocialMediaCTA';
+import PhoenixLogo from '@/assets/images/logos/phoenix-headdress-logo.svg';
+// Components
+import SocialMediaCTA from '@/components/socialMedia/SocialMediaCTA';
 
 function FooterComponent() {
   return (
@@ -21,22 +16,18 @@ function FooterComponent() {
         {/* Logo section */}
         <section className='grid h-fit my-auto gap-4 py-2 w-full'>
           <div className='grid items-center justify-center'>
-            <div className={`grid gap-x-2 items-center`}>
-              <figure
-                role='img'
-                aria-label='Phoenix Headdress Logo'
-                className='w-8 h-8 mx-auto mb-2'
-              >
+            <div className='grid gap-x-2 items-center'>
+              <figure className='w-8 h-8 mx-auto mb-2'>
                 <img
                   src={PhoenixLogo}
                   alt='Phoenix Headdress Logo'
                   title='Phoenix Headdress Homepage'
+                  width={32}
+                  height={32}
+                  loading='lazy'
                   className='w-8 h-8 object-contain mx-auto'
                 />
               </figure>
-              <span className='sr-only ' aria-hidden='false'>
-                {CompanyName}
-              </span>
               <span>{CompanyName}</span>
             </div>
           </div>
@@ -47,37 +38,29 @@ function FooterComponent() {
         <section className='grid px-2 gap-2 w-full'>
           <section className='grid grid-rows-reg w-full lg:justify-center text-center'>
             <div className='text-left h-fit w-full'>
-              <h6>Quick Links</h6>
+              <h2>Quick Links</h2>
               <div className='border-b-2 border-solid border-colour2 pt-2 mb-2'></div>
             </div>
             <ul className='text-left w-full'>
-              {FooterLinksArray.map((link, index) => {
-                return (
-                  <li key={index}>
-                    <Link
-                      to={link.route}
-                      aria-label={`${link.name} page navigation tab`}
-                      className={`text-sm`}
-                      onClick={() => {
-                        window.scroll(0, 0);
-                      }}
-                      aria-current={({ isActive }) =>
-                        isActive ? 'page' : undefined
-                      }
-                    >
-                      {link.name}
-                    </Link>
-                  </li>
-                );
-              })}
+              {FOOTER_LINKS.map((link) => (
+                <li key={link.route}>
+                  <Link
+                    to={link.route}
+                    aria-label={`${link.name} page navigation tab`}
+                    className='text-sm'
+                  >
+                    {link.name}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </section>
         </section>
 
-        {/* Social media links */}
+        {/* Contact */}
         <section className='grid grid-rows-reg gap-2 w-fit px-2'>
           <section className='text-left'>
-            <h6>Contact</h6>
+            <h2>Contact</h2>
             <div className='border-b-2 border-solid border-colour2 pt-2 mb-2'></div>
           </section>
 
@@ -88,7 +71,6 @@ function FooterComponent() {
                 href={`mailto:${CompanyEmailAddress}`}
                 aria-label={`Email ${CompanyEmailAddress}`}
                 title={`Send an email to ${CompanyEmailAddress}`}
-                itemProp='email'
               >
                 <span className='font-semibold'>Email: </span>
                 {CompanyEmailAddress}

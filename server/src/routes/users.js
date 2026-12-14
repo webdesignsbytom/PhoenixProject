@@ -1,41 +1,14 @@
 import { Router } from 'express';
-import {
-  getAllUsersHandler,
-  getUserByIdHandler,
-  deleteUserAccountHandler,
-  adminDeleteUserHandler,
-  verifyUserEmailHandler,
-  resendVerificationEmailHandler,
-  updateUserDataHandler,
-  changeUserRoleHandler, deactivateUserHandler, reactivateUserHandler
-} from '../controllers/users.js';
-import { validateAuthentication, validateAdminRole } from '../middleware/auth.js';
+// Controllers
+import { getLoggedInUserHandler } from '../controllers/users.js';
+// Middleware
+import { validateAuthentication } from '../middleware/auth.js';
 
 const router = Router();
 
-// General
-router.get('/user/get-user-by-id/:userId',  getUserByIdHandler); 
-router.get('/user/get-logged-in-user/:userId', validateAuthentication, getUserByIdHandler); 
-router.post('/user/update-user-data',  updateUserDataHandler); 
-router.patch(
-  '/account/deactivate/:userId',
-  validateAuthentication,
-  validateAdminRole,
-  deactivateUserHandler
-);
-router.patch(
-  '/account/reactivate/:userId',
-  validateAuthentication,
-  validateAdminRole,
-  reactivateUserHandler
-);
-// Verification
-router.patch('/verify-email/:userId/:uniqueString',  verifyUserEmailHandler); 
-router.post('/verify-email/resend-email/:email', resendVerificationEmailHandler);
-router.delete('/user/delete-account', validateAuthentication, deleteUserAccountHandler);
-// Admin
-router.get('/admin/get-all-users', validateAuthentication, validateAdminRole, getAllUsersHandler);
-router.patch('/admin/change-user-role', validateAuthentication, validateAdminRole, changeUserRoleHandler);
-router.delete('/admin/delete-user-by-id', validateAuthentication, validateAdminRole, adminDeleteUserHandler);
+// Sign-in and sign-out are better-auth's (/api/auth/*). The only thing this
+// router does is let the admin page ask "who am I, and what role do I have?"
+// after login (and on reload), as the old server's /users route did.
+router.get('/user/get-logged-in-user', validateAuthentication, getLoggedInUserHandler);
 
 export default router;

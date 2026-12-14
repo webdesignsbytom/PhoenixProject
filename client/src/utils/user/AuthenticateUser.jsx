@@ -1,33 +1,37 @@
-import { Navigate } from 'react-router-dom';
+import React from 'react';
+import { Navigate, useLocation } from 'react-router';
 // Constants
-import { HOME_PAGE_URL } from '../Routes';
-// Context
-import { useUser } from '../../context/UserContext';
-// Utils
-import LoggedInUser from './LoggedInUser';
+import { LOGIN_PAGE_URL, HOME_PAGE_URL } from '../constants/routes';
+// Auth
+import { useAuth } from '../../auth/AuthContext';
+import { hasRole, ROLES } from './permissions';
+// Components
+import LoadingSpinner from '@/components/utils/LoadingSpinner';
 
-export function AuthenticateUser({ children, redirectPath = HOME_PAGE_URL }) {
-  if (!LoggedInUser()) {
-    return <Navigate to={redirectPath} replace />;
-  } else {
-    return <>{children}</>;
-  }
+function GuardSpinner() {
+  return (
+    <div className='grid place-items-center min-h-screen' role='status'>
+      <LoadingSpinner md />
+      <span className='sr-only'>Loading…</span>
+    </div>
+  );
 }
 
+// Admin guard
 export function AuthenticateAdmin({ children, redirectPath = HOME_PAGE_URL }) {
-  const { user } = useUser();
-  if (user.role !== 'ADMIN' && user.role !== 'DEVELOPER') {
-    return <Navigate to={redirectPath} replace />;
-  } else {
-    return <>{children}</>;
-  }
-}
+  const { user, loading, isAuthenticated } = useAuth();
+  const location = useLocation();
 
-export function AuthenticateDeveloper({ children, redirectPath = HOME_PAGE_URL }) {
-  const { user } = useUser();
-  if (user.role !== 'DEVELOPER') {
-    return <Navigate to={redirectPath} replace />;
-  } else {
-    return <>{children}</>;
+  if (loading) return <GuardSpinner />;
+
+  if (!isAuthenticated || !user) {
+    return <Navigate to={LOGIN_PAGE_URL} replace state={{ from: location.pathname }} />;
   }
+
+  // Admin or developer only
+  if (!hasRole(user, ROLES.ADMIN, ROLES.DEVELOPER)) {
+    return <Navigate to={redirectPath} replace />;
+  }
+
+  return <>{children}</>;
 }

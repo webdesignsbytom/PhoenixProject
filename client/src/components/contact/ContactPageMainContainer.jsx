@@ -1,17 +1,20 @@
 import React from 'react';
 // Components
-import ContactForm from '../forms/ContactForm';
-import { CompanyEmailAddress } from '../../utils/Constants';
+import ContactForm from '@/components/forms/ContactForm';
+// Constants
+import { CompanyEmailAddress } from '@/utils/constants/constants';
 
 function ContactPageMainContainer() {
   return (
     <main
+      id='main-content'
+      tabIndex={-1}
       role='main'
-      className='grid lg:grid-cols-2 w-full h-full pt-12 pb-12 lg:pb-0'
+      className='grid lg:grid-cols-2 w-full h-full py-12 lg:pt-20 lg:pb-0'
     >
       {/* Page Header */}
-      <header className='grid relative w-full items-center justify-center text-center px-4 pt-12'>
-        <div className='grid gap-y-8 py-16 md:py-20 lg:py-28'>
+      <header className='grid relative w-full items-center justify-center text-center px-4 pt-12 lg:pt-0'>
+        <div className='grid gap-y-8 py-16 md:py-20 lg:py-0'>
           <div className='grid h-fit gap-y-3'>
             <h1 className='text-2xl md:text-5xl font-bold uppercase'>
               Contact me
@@ -36,7 +39,6 @@ function ContactPageMainContainer() {
                 className='underline'
                 aria-label={`Email ${CompanyEmailAddress}`}
                 title={`Send an email to ${CompanyEmailAddress}`}
-                itemProp='email'
               >
                 {CompanyEmailAddress}
               </a>

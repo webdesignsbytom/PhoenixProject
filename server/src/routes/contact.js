@@ -1,20 +1,42 @@
 import { Router } from 'express';
+
 import {
   createNewContactFormHandler,
-  deleteAllContactFormsHandler,
-  deleteContactFormHandler,
   getAllContactFormsHandler,
+  deleteContactFormHandler,
+  deleteAllContactFormsHandler,
 } from '../controllers/contact.js';
-import {
-  validateAuthentication,
-  validateDeveloperRole,
-} from '../middleware/auth.js';
+
+import { validateAuthentication, validateAdminRole } from '../middleware/auth.js';
+import { createStrictRateLimiter } from '../middleware/rateLimit.js';
 
 const router = Router();
+const contactFormLimiter = createStrictRateLimiter();
 
-router.get('/get-all-contact-forms', getAllContactFormsHandler);
-router.post('/create-new-contact-form', createNewContactFormHandler);
-router.delete('/delete-contact-form/:formId', deleteContactFormHandler);
-router.delete('/delete-all-contact-forms', deleteAllContactFormsHandler);
+// Public (strict limiter)
+router.post('/create-new-contact-form', contactFormLimiter, createNewContactFormHandler);
+
+// Admin read (auth + admin)
+router.get(
+  '/get-all-contact-forms',
+  validateAuthentication,
+  validateAdminRole,
+  getAllContactFormsHandler
+);
+
+// Admin destructive (auth + admin)
+router.delete(
+  '/delete-contact-form/:contactFormId',
+  validateAuthentication,
+  validateAdminRole,
+  deleteContactFormHandler
+);
+
+router.delete(
+  '/delete-all-contact-forms',
+  validateAuthentication,
+  validateAdminRole,
+  deleteAllContactFormsHandler
+);
 
 export default router;

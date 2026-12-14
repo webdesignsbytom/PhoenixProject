@@ -1,32 +1,32 @@
 import React from 'react';
 // Constants
-import { CompanyName } from '../../utils/Constants';
+import { GALLERY_PAGE_URL } from '@/utils/constants/routes';
+// Data
+import { helmetData } from '@/utils/data/helmetData';
+import {
+  galleryPageAdditionalMeta,
+  galleryPageStructuredData,
+} from '@/utils/data/metaData';
 // Components
-import Navbar from '../../components/nav/Navbar';
-import { HelmetItem } from '../../components/utils/HelmetItem';
-import GalleryPageMainContainer from '../../components/gallery/GalleryPageMainContainer';
-import BackToTopButton from '../../components/utils/BackToTopButton';
-import FloatingButtons from '../../components/utils/FloatingButtons';
-import FooterComponent from '../../components/footer/FooterComponent';
+import Navbar from '@/components/nav/Navbar';
+import { HelmetItem } from '@/components/utils/HelmetItem';
+import GalleryPageMainContainer from '@/components/gallery/GalleryPageMainContainer';
+import BackToTopButton from '@/components/utils/BackToTopButton';
+import FloatingButtons from '@/components/utils/FloatingButtons';
+import FooterComponent from '@/components/footer/FooterComponent';
 
 function GalleryPage() {
+  const pageHelmet = helmetData[GALLERY_PAGE_URL];
+
   return (
     <>
-      {/* SEO & Tab Info */}
       <HelmetItem
-        PageName='Headdress Gallery'
-        desc={`Explore the unique hand-crafted Phoenix Headdress Collection by ${CompanyName}. Bold fantasy, vibrant colors, and wearable art in every piece.`}
-        keywords={`headdress gallery, phoenix headdresses, handmade headpieces, fantasy costumes, ${CompanyName}, wearable art`}
-        additionalMeta={[
-          { name: 'robots', content: 'index, follow' },
-          { name: 'author', content: CompanyName },
-        ]}
-        structuredData={{
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: 'Phoenix Headdress Gallery',
-          description: 'A collection of hand-crafted fantasy headdresses.',
-        }}
+        PageName={pageHelmet.pageName}
+        desc={pageHelmet.desc}
+        indexing={pageHelmet.indexing}
+        additionalMeta={galleryPageAdditionalMeta}
+        structuredData={galleryPageStructuredData}
+        canonicalPath={GALLERY_PAGE_URL}
       />
 
       {/* Page Content */}

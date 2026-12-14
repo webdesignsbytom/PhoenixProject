@@ -1,0 +1,43 @@
+# Env files (every folder): never committed. Only the *.example templates are.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+/archive
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+build
+.react-router
+*.local
+
+# Lighthouse CI
+.lighthouseci
+.lighthouse-urls.json
+
+# Playwright
+test-results
+playwright-report
+playwright/.cache
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

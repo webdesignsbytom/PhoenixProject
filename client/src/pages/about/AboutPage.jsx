@@ -1,30 +1,30 @@
 import React from 'react';
 // Constants
-import { CompanyName } from '../../utils/Constants';
+import { ABOUT_PAGE_URL } from '@/utils/constants/routes';
+// Data
+import { helmetData } from '@/utils/data/helmetData';
+import {
+  aboutPageAdditionalMeta,
+  aboutPageStructuredData,
+} from '@/utils/data/metaData';
 // Components
-import Navbar from '../../components/nav/Navbar';
-import { HelmetItem } from '../../components/utils/HelmetItem';
-import AboutPageMainContainer from '../../components/about/AboutPageMainContainer';
-import FooterComponent from '../../components/footer/FooterComponent';
+import Navbar from '@/components/nav/Navbar';
+import { HelmetItem } from '@/components/utils/HelmetItem';
+import AboutPageMainContainer from '@/components/about/AboutPageMainContainer';
+import FooterComponent from '@/components/footer/FooterComponent';
 
 function AboutPage() {
+  const pageHelmet = helmetData[ABOUT_PAGE_URL];
+
   return (
     <>
-      {/* SEO & Metadata */}
       <HelmetItem
-        PageName='About the Artist'
-        desc={`Discover the creative force behind ${CompanyName}'s signature headdresses. Learn about the artist’s journey, philosophy, and inspiration behind each handcrafted design.`}
-        keywords={`about the artist, phoenix headdress, creative process, handmade, ${CompanyName}, wearable art, designer bio`}
-        additionalMeta={[
-          { name: 'robots', content: 'index, follow' },
-          { name: 'author', content: CompanyName },
-        ]}
-        structuredData={{
-          '@context': 'https://schema.org',
-          '@type': 'AboutPage',
-          name: 'About the Artist',
-          description: `Meet the artist behind ${CompanyName} and explore the passion that shapes each wearable masterpiece.`,
-        }}
+        PageName={pageHelmet.pageName}
+        desc={pageHelmet.desc}
+        indexing={pageHelmet.indexing}
+        additionalMeta={aboutPageAdditionalMeta}
+        structuredData={aboutPageStructuredData}
+        canonicalPath={ABOUT_PAGE_URL}
       />
 
       {/* Page Layout */}

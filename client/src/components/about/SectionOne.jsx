@@ -1,7 +1,7 @@
 import React from 'react';
 import { useInView } from 'react-intersection-observer';
-// Images
-import ArtistMainImage from '../../assets/images/people/phoenix-headdress-horned-spikey-headdress.webp';
+// Components
+import ResponsiveImage from '@/components/common/ResponsiveImage';
 
 function SectionOne() {
   const { ref, inView } = useInView({
@@ -15,10 +15,16 @@ function SectionOne() {
         {/* Image */}
         <section className='grid h-fit relative -mr-4 lg:mr-0'>
           <figure className='z-10'>
-            <img
-              src={ArtistMainImage}
+            <ResponsiveImage
+              folder='people'
+              name='phoenix-headdress-horned-spikey-headdress'
               alt='A hand-crafted feather headdress by the artist, beautifully modeled'
-              className='w-full h-full object-contain object-center lg:max-w-[20vw]'
+              priority // the page's largest paint
+              width={900}
+              height={1600}
+              sizes='(min-width: 1024px) 20vw, 100vw'
+              className='w-full lg:max-w-[20vw]'
+              imgClassName='h-full! object-contain object-center'
             />
             <figcaption className='sr-only'>
               A unique feather headdress crafted by the artist.
@@ -35,9 +41,10 @@ function SectionOne() {
             }`}
           >
             <div className='grid gap-y-4'>
-              <h1 className='text-2xl lg:text-3xl font-semibold'>
+              {/* The old page drew a second h1 here; one h1 per page, so it is an h2 with the same look */}
+              <h2 className='text-2xl lg:text-3xl font-semibold'>
                 The Artist Behind the Craft
-              </h1>
+              </h2>
               <p className='text-base md:text-lg font-thin'>
                 Every headdress begins as an emotion, a spark of vision that’s
                 transformed through careful hands into something extraordinary.

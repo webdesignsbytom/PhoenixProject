@@ -1,18 +1,19 @@
-import { useNavigate } from 'react-router-dom';
+import { useCallback } from 'react';
+import { useNavigate } from 'react-router';
 
+// Scrolls to the top and opens the page. The same function between renders,
+// so components that depend on it don't re-render for nothing. Returns
+// React Router's promise, which settles once the new page is showing.
 const useNavigateToPage = () => {
   const navigate = useNavigate();
 
-  const navigateToPage = (page, state = null) => {
-    window.scrollTo(0, 0);
-    setTimeout(() => {
-      navigate(page, { replace: false, state: { post: state } });
-    }, 300);
-  };
-
-  return navigateToPage;
+  return useCallback(
+    (page) => {
+      window.scrollTo(0, 0);
+      return navigate(page);
+    },
+    [navigate],
+  );
 };
 
 export default useNavigateToPage;
-
-// const navigateToPage = useNavigateToPage();

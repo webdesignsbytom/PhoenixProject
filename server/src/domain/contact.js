@@ -1,43 +1,29 @@
-import dbClient from '../utils/dbClient.js';
+import { prisma } from '../prisma.js';
+
+// Contact forms
+
+export const createContactFormInDB = (data) =>
+  prisma.contactForm.create({
+    data: {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      email: data.email,
+      phoneNumber: data.phoneNumber ?? '',
+      location: data.location ?? '',
+      businessName: data.businessName ?? '',
+      message: data.message,
+    },
+  });
 
 export const findAllContactForms = () =>
-  dbClient.contactForm.findMany({
-    orderBy: {
-      createdAt: 'desc',
-    },
+  prisma.contactForm.findMany({
+    orderBy: { createdAt: 'desc' },
   });
 
-export const findContactFormById = (formId) =>
-  dbClient.contactForm.findFirst({
-    where: { id: formId },
+export const deleteContactFormById = (id) =>
+  prisma.contactForm.delete({
+    where: { id },
   });
 
-export const createNewContactForm = (
-  firstName,
-  lastName,
-  email,
-  message,
-  phoneNumber,
-  location,
-  businessName,
-  projectType
-) =>
-  dbClient.contactForm.create({
-    data: {
-      firstName,
-      lastName,
-      email,
-      message,
-      phoneNumber,
-      location,
-      businessName,
-      projectType,
-    },
-  });
-
-export const deleteContactForm = (formId) =>
-  dbClient.contactForm.delete({
-    where: { id: formId },
-  });
-
-export const deleteAllContactForms = () => dbClient.contactForm.deleteMany({});
+export const deleteAllContactFormsFromDB = () =>
+  prisma.contactForm.deleteMany({});
